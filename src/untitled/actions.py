@@ -18,10 +18,6 @@ class GameAction(str, Enum):
 # helper functions
 
 def get_response(responses: dict | None, response_type: str) -> str | tuple[str, str]:
-    if responses is None or not isinstance(responses, dict):
-        raise ValueError(f"responses are missing")
-
-
     response = responses.get(response_type) if isinstance(responses, dict) else None
 
     if response is None:
@@ -40,6 +36,8 @@ def get_response(responses: dict | None, response_type: str) -> str | tuple[str,
                 logger.error('lose response must have exactly 2 values, used type for both')
             return (response, response)
         case _:
+            # used in code, should raise an error
+            logger.error(f"{response_type} is not a valid response type")
             raise ValueError(f"{response_type} is not a valid response type")
 
 # main functions
@@ -51,13 +49,13 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
     match action:
         case GameAction.DRINK_COFFEE.value:
             # random fail
-            if random.random() < 0.005:
+            if random.random() < 0.01:
                 return get_response(responses, "fail")
             # drink coffee
             player.add_energy(5, 19)
             player.add_time_awake(1, 5)
 
-            if player.energy < player.max_energy:
+            if player.energy <= player.max_energy:
                 return get_response(responses, "success")
             elif player.energy < player.crit_energy:
                 return get_response(responses, "caution")
@@ -166,6 +164,8 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
 
             player.use_energy(5, 10)
             player.add_time_awake(15, 42)
+            to_edit = player.works[index]
+            liked_index = player.mood_list.index(to_edit.liked)
             # too much energy used
             if player.energy < 0:
                 response, status = responses["lose"]
@@ -173,37 +173,14 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
                 return response
             # random failure
             if random.random() < 0.05:
-               return  get_response(responses, "fail")
+               return get_response(responses, "fail")
             # going to rework based on mood
-            to_edit = player.works[index]
-            liked_index = player.mood_list.index(to_edit.liked)
 
-            if random.random() < player.mood.chance:
-                # bad result
-                to_edit.liked = player.mood_list[liked_index - 1] if liked_index > 0 else player.mood_list[0]
-                if not to_edit.is_liked():
-                    # not liked, make it worth more
-                    new_min = to_edit.value + 1
-                    new_max = to_edit.max_value - player.mood.weight
-                else:
-                    # liked, make it worth less
-                    new_min = to_edit.min_value
-                    new_max = to_edit.value - 1
-                to_edit.value = random.randint(new_min, new_max) if new_min < new_max else new_min
-                return get_response(responses, "caution")
-
-            # good result
-            to_edit.liked = player.mood_list[liked_index + 1] if liked_index < len(player.mood_list) else player.mood_list[-1]
-            if to_edit.is_liked():
-                # liked, make it worth more
-                new_min = to_edit.value + 1
-                new_max = to_edit.max_value + player.mood.weight
-            else:
-                # not liked, make it worth less
-                new_min = to_edit.min_value
-                new_max = to_edit.value - 1
+            # this makes even more sense I promise
+            to_edit.liked = player.mood_list[liked_index - (1 if bad else -1)] if ((liked_index > 0) if (bad := (random.random() < player.mood.chance)) else (liked_index < (len(player.mood_list) - 1))) else player.mood_list[(0 if bad else -1)]
+            new_min, new_max = (to_edit.min_value, to_edit.value - 1) if (to_edit.is_liked() if bad else (not to_edit.is_liked())) else (to_edit.value + 1, to_edit.max_value - (player.mood.weight if bad else player.mood.weight * -1))
             to_edit.value = random.randint(new_min, new_max) if new_min < new_max else new_min
-            return get_response(responses, "success")
+            return get_response(responses, "caution") if bad else get_response(responses, "success")
 
         case GameAction.SELL_WORK.value:
             return 'xx action not implemented'

@@ -139,7 +139,7 @@ lose = ["Wait, stop! Uh oh, I think you might have went a little too far...", "Y
 
 [catalog.choices.2.responses]
 success = "Good news! It's better now!"
-caution = "bad news. It's worse now."
+caution = "bad news. It's worse now. Maybe. Probably."
 fail = ["You tried, but it just didn't help.", "Ugh, that was wasted effort. That stinks."]
 error = ["Can't change what you don't have.", "Did you imagine an artwork again???"]
 lose = ["Well... I think you might be in trouble here.", "You worked too hard."]

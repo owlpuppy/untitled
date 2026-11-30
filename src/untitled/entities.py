@@ -87,7 +87,7 @@ class Player:
     mood_list = list(PlayerMood)
 
     # instance vars
-    def __init__(self, energy: int, tired_weight: int, crit_energy: int, win_value: int, terminal_width: int) -> None:
+    def __init__(self, energy: int, evilcoin: int, tired_weight: int, crit_energy: int, win_value: int, terminal_width: int) -> None:
         self.works: list[Artwork] = []
         self.energy: int = energy
         self.tired_weight = tired_weight
@@ -100,15 +100,17 @@ class Player:
         self.delay: int = 5
         self.terminal_width: int = terminal_width
         self.status_reason = None
+        self.evilcoin = evilcoin
 
     @classmethod
     def start_playing(cls):
         energy = random.randint(10, 35)
+        evilcoin = random.randint(25, 75)
         tired_weight = random.randint(-69, 69)
         crit_energy = random.randint(60, 75)
         win_value = random.randint(250, 500)
         terminal_width = shutil.get_terminal_size().columns
-        return cls(energy, tired_weight, crit_energy, win_value, terminal_width)
+        return cls(energy, evilcoin, tired_weight, crit_energy, win_value, terminal_width)
 
     # magic methods
 
@@ -116,8 +118,8 @@ class Player:
         response = (f"Energy(current/max/crit):{self.energy}/{self.max_energy}/{self.crit_energy}, "
                     "Locations(start,quit,lose,win,setup,current,previous):"
                     f"{self.start_loc}/{self.quit_loc}/{self.lose_loc}/{self.win_loc}/{self.setup_loc}/{self.location}/{self.prev_location}, "
-                    f"Moods:{[mood.value[0] for mood in self.mood_list]}, Works:{self.works}, TimeAwake:{self.time_awake}, "
-                    f"Mood:{self.mood.value}, WinValue:{self.win_value}, TiredWeight:{self.tired_weight}, "
+                    f"Moods:{[mood.value[0] for mood in self.mood_list]}, Mood:{self.mood.value}, Works:{self.works}, TimeAwake:{self.time_awake}, "
+                    f"WinValue:{self.win_value}, TiredWeight:{self.tired_weight},  Evilcoin:{self.evilcoin}, "
                     f"Setup(TermWidth/Delay): {self.terminal_width}/{self.delay}")
         return response
 

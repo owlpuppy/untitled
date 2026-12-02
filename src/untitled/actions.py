@@ -123,28 +123,29 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
                 return get_response(responses, "error")
 
             index = entered - 1
-            if 0 <= index < len(player.works):
-                # random loss
-                if random.random() < 0.001:
-                    response, status = get_response(responses, "lose")
-                    player.lose(status)
-                    return response
-                # random fail
-                if random.random() < 0.01:
-                    player.add_time_awake(2, 5)
-                    return get_response(responses, "fail")
-                # removal action
-                player.add_time_awake(3, 7)
-                del player.works[index]
-                # mistake trap
-                if player.is_very_tired() or player.is_grumpy():
-                    works_remaining = len(player.works)
-                    if random.random() < 0.05 and works_remaining > 0:
-                        mistake = random.randint(0, works_remaining -1) if works_remaining > 1 else 0
-                        del player.works[mistake]
-                        return get_response(responses, "caution")
-                return get_response(responses, "success")
-            return get_response(responses, "error")
+            # isn't a work
+            if not (0 <= index < len(player.works)):
+                return get_response(responses, "error")
+            # random loss
+            if random.random() < 0.001:
+                response, status = get_response(responses, "lose")
+                player.lose(status)
+                return response
+            # random fail
+            if random.random() < 0.01:
+                player.add_time_awake(2, 5)
+                return get_response(responses, "fail")
+            # removal action
+            player.add_time_awake(3, 7)
+            del player.works[index]
+            # mistake trap
+            if player.is_very_tired() or player.is_grumpy():
+                works_remaining = len(player.works)
+                if random.random() < 0.05 and works_remaining > 0:
+                    mistake = random.randint(0, works_remaining -1) if works_remaining > 1 else 0
+                    del player.works[mistake]
+                    return get_response(responses, "caution")
+            return get_response(responses, "success")
 
         case GameAction.REWORK_WORK.value:
             if not player.works:
@@ -183,7 +184,42 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
             return get_response(responses, "caution") if bad else get_response(responses, "success")
 
         case GameAction.SELL_WORK.value:
-            return 'xx action not implemented'
+            if not player.works:
+                return get_response(responses, "error")
+
+            entered = get_player_input_as_int("Which one?")
+
+            if entered is None:
+                return CANCEL_REQUEST
+            if entered is False:
+                return get_response(responses, "error")
+
+            index = entered - 1
+
+            if not (0 <= index < len(player.works)):
+                return get_response(responses, "error")
+
+            player.use_energy(3, 10)
+            player.add_time_awake(10, 19)
+
+            if player.energy < 0:
+                response, status = responses["lose"]
+                player.lose(status)
+                return response
+
+            if random.random() < 0.25:
+                return get_response(responses, "fail")
+
+            work_value = player.works[index].value
+
+            if random.random() < player.mood.chance:
+                sold_for = (sold_for * player.mood.chance) // 1
+                response = get_response(responses, "caution")
+            else:
+                sold_for = work_value
+                response = get_response(responses, "success")
+            player.sell(index, sold_for)
+            return response.replace("<< sale_amount >>", str(sold_for))
 
         case GameAction.SET_WIDTH.value:
             player.set_width()

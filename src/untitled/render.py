@@ -61,8 +61,7 @@ def story_content(player: Player, node: dict) -> str:
                 raise ValueError(f'{story_type} not recognized')
     return story_text
 
-def show_data(player: Player, node: dict) -> str:
-    data_type = node.get('data_type')
+def get_data_by_type(player: Player, data_type: str) -> str:
     return_data = ''
     match data_type:
         case 'catalog':
@@ -72,11 +71,32 @@ def show_data(player: Player, node: dict) -> str:
                 return_data += '\n----- end catalog\n'
             else:
                 return_data += "\n>> no finished works found <<\n"
-        case None:
-            pass
+        case 'sold':
+            if player.sold_works:
+                return_data += '\n----- start sold catalog\n'
+                return_data += '\n'.join(f"{i+1}. {work[0]}, sold for: {work[1]}" for i, work in enumerate(player.sold_works))
+                return_data += '\n----- end sold catalog\n'
+            else:
+                return_data += "\n>> no sold works found <<\n"
         case _:
             raise ValueError(f'{type} not recognized')
+
     return return_data
+
+def show_data(player: Player, node: dict) -> str:
+    data_types = node.get('data_type')
+
+    if data_types is None:
+        return ''
+
+    if not isinstance(data_types, list):
+        return get_data_by_type(player, data_types)
+
+    all_data = ''
+    for data_type in data_types:
+        all_data += get_data_by_type(player, data_type)
+
+    return all_data
 
 def game_commands(node: dict) -> str:
     command_type = 'show'

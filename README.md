@@ -34,25 +34,24 @@ Note there aren't any tests yet, but it will run.
 - add more information to title section (it's bare)
 - add rooms and actions
 - add failure modes
-- automated tests
+- automated tests, very needed, also refactor as neccessary so I can test without the randomization 
 - decide on what I want for win mechanics and how to implement them
 - update quit screen
-- need to add testing (should have done this already)
-- implement inventory modifications using second input line within the function (in progress)
-- inplement random problem mechanics
-- add eq method to player?
+- implement random problem mechanics
+- add eq method to player
 
 ## Possible
-- editable artwork inventory
-- logging (haven't thought of anything to log yet)
 - print handler (type to screen)
+- create a validator for the catalog actions
 
 ## Current Version
 
-### 0.5.0
-- fixed a few bugs in rework action, also (sorry) made it into memecode, might put it back later, if not oh well (and a separate logic test for it in test)
-- added evilcoin, added to render, modified how render displays the game status a little
-- updated caution for rework to say it's probably worse (since it might not be if it's already bad)
+### 0.6.0
+- changed win and lose to append reasons if one is already present
+- added sell to player class
+- added sell work action, updated story to include responses
+- added sold works
+- changed render to be able to ask for one or more data types, changed win to display both works and sold works
 
 ## Changelog
 
@@ -160,4 +159,9 @@ Note there aren't any tests yet, but it will run.
 - added travel time option, only does anything if there's a target
 - added logging
 
-Last updated: 29 November 2026
+### 0.5.0
+- fixed a few bugs in rework action, also (sorry) made it into memecode, might put it back later, if not oh well (and a separate logic test for it in test)
+- added evilcoin, added to render, modified how render displays the game status a little
+- updated caution for rework to say it's probably worse (since it might not be if it's already bad)
+
+Last updated: 1 December 2026

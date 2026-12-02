@@ -89,6 +89,7 @@ class Player:
     # instance vars
     def __init__(self, energy: int, evilcoin: int, tired_weight: int, crit_energy: int, win_value: int, terminal_width: int) -> None:
         self.works: list[Artwork] = []
+        self.sold_works: list[tuple[Artwork, int]] = []
         self.energy: int = energy
         self.tired_weight = tired_weight
         self.mood: PlayerMood = PlayerMood.OKI
@@ -118,9 +119,9 @@ class Player:
         response = (f"Energy(current/max/crit):{self.energy}/{self.max_energy}/{self.crit_energy}, "
                     "Locations(start,quit,lose,win,setup,current,previous):"
                     f"{self.start_loc}/{self.quit_loc}/{self.lose_loc}/{self.win_loc}/{self.setup_loc}/{self.location}/{self.prev_location}, "
-                    f"Moods:{[mood.value[0] for mood in self.mood_list]}, Mood:{self.mood.value}, Works:{self.works}, TimeAwake:{self.time_awake}, "
-                    f"WinValue:{self.win_value}, TiredWeight:{self.tired_weight},  Evilcoin:{self.evilcoin}, "
-                    f"Setup(TermWidth/Delay): {self.terminal_width}/{self.delay}")
+                    f"Moods:{[mood.value[0] for mood in self.mood_list]}, Mood:{self.mood.value}, Works:{self.works}, "
+                    f"SoldWorks:{self.sold_works}, WinValue:{self.win_value}, TiredWeight:{self.tired_weight},  Evilcoin:{self.evilcoin}, "
+                    f"TimeAwake:{self.time_awake}, Setup(TermWidth/Delay): {self.terminal_width}/{self.delay}")
         return response
 
     # mechanic instance methods
@@ -226,11 +227,11 @@ class Player:
         self.move(self.setup_loc)
 
     def lose(self, reason) -> None:
-        self.status_reason = reason
+        self.status_reason = reason if self.status_reason is None else f"{self.status_reason} {reason}"
         self.move(self.lose_loc)
 
     def win(self, reason) -> None:
-        self.status_reason = reason
+        self.status_reason = reason if self.status_reason is None else f"{self.status_reason} {reason}"
         self.move(self.win_loc)
 
     # action instance methods
@@ -249,6 +250,14 @@ class Player:
                 mood_list = self.mood_list[1:]
 
         self.works.append(Artwork.create(random.choice(mood_list), self.mood))
+
+    def sell(self, index: int, amount: int | None = None):
+        if not (0 <= index < len(self.works)):
+            raise ValueError(f"work index {index} is out of range")
+        if amount is None:
+            amount = self.works[index].value
+        self.sold_works.append((self.works.pop(index), amount))
+        self.evilcoin += amount
 
     # setup instance methods
 

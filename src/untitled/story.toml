@@ -144,6 +144,13 @@ fail = ["You tried, but it just didn't help.", "Ugh, that was wasted effort. Tha
 error = ["Can't change what you don't have.", "Did you imagine an artwork again???"]
 lose = ["Well... I think you might be in trouble here.", "You worked too hard."]
 
+[catalog.choices.3.responses]
+success = ["It actually sold, and for what you asked! Lucky you!", "Imagine that, a whole << sale_amount >> evilcoins richer!"]
+caution = "The good news is it sold! The bad news is you got << sale_amount >> evilcoins instead. At least it sold!"
+fail = ["For some reason it didn't sell this time. Sad.", "Ugh, that was a big waste of time!"]
+error = ["Ummm, you can't sell air. Well theoretically you can, but no.", "Did you imagine an artwork again???"]
+lose = ["If only you had a little bit more coffee...", "You worked too hard."]
+
 # ---------------------------------------------------- win
 
 [win]
@@ -163,7 +170,7 @@ Check above for the real ending. Hehehe.""",
 
 Ahh, ignore that, just making some personal notes, nothing you need to worry about."""]
 story_type = "random"
-data_type = "catalog"
+data_type = ["catalog", "sold"]
 
 [win.status]
 type = "win_stats"

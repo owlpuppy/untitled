@@ -1,8 +1,32 @@
 # untitled render
 
-from .entities import ArtType, Artwork, Player
+from .entities import ArtType, Artwork, Player, ConfigSettings
 
 # helper functions
+
+def get_data_by_type(player: Player, data_type: str) -> str:
+    return_data = ''
+    match data_type:
+        case 'catalog':
+            if player.works:
+                return_data += '\n----- start catalog\n'
+                return_data += '\n'.join(f"{i+1}. {work}" for i, work in enumerate(player.works))
+                return_data += '\n----- end catalog\n'
+            else:
+                return_data += "\n>> no finished works found <<\n"
+        case 'sold':
+            if player.sold_works:
+                return_data += '\n----- start sold catalog\n'
+                return_data += '\n'.join(f"{i+1}. {work[0]}, sold for: {work[1]}" for i, work in enumerate(player.sold_works))
+                return_data += '\n----- end sold catalog\n'
+            else:
+                return_data += "\n>> no sold works found <<\n"
+        case _:
+            raise ValueError(f'{type} not recognized')
+
+    return return_data
+
+# main functions
 
 def game_status(player: Player, node: dict) -> str:
     status_response = ''
@@ -20,7 +44,7 @@ def game_status(player: Player, node: dict) -> str:
                 tired = 'very tired!' if player.is_very_tired() else 'tired!' if player.is_tired() else ' '
                 status_response += f'{energy} {evilcoin} {time_awake} {mood} {tired} [{player.location}]'
             case 'setup_stats':
-                status_response += f'[delay: {player.delay} sec] [terminal width: {player.terminal_width}]'
+                status_response += f'[delay: {player.settings.delay} sec] [terminal width: {player.settings.terminal_width}]'
             case 'win_stats':
                 energy = f'[Energy: {player.energy}/{player.max_energy}/{player.crit_energy}]'
                 evilcoin = f'[Evilcoin: {player.evilcoin}]'
@@ -61,28 +85,6 @@ def story_content(player: Player, node: dict) -> str:
                 raise ValueError(f'{story_type} not recognized')
     return story_text
 
-def get_data_by_type(player: Player, data_type: str) -> str:
-    return_data = ''
-    match data_type:
-        case 'catalog':
-            if player.works:
-                return_data += '\n----- start catalog\n'
-                return_data += '\n'.join(f"{i+1}. {work}" for i, work in enumerate(player.works))
-                return_data += '\n----- end catalog\n'
-            else:
-                return_data += "\n>> no finished works found <<\n"
-        case 'sold':
-            if player.sold_works:
-                return_data += '\n----- start sold catalog\n'
-                return_data += '\n'.join(f"{i+1}. {work[0]}, sold for: {work[1]}" for i, work in enumerate(player.sold_works))
-                return_data += '\n----- end sold catalog\n'
-            else:
-                return_data += "\n>> no sold works found <<\n"
-        case _:
-            raise ValueError(f'{type} not recognized')
-
-    return return_data
-
 def show_data(player: Player, node: dict) -> str:
     data_types = node.get('data_type')
 
@@ -111,20 +113,18 @@ def game_commands(node: dict) -> str:
 
     return command_response
 
-# main functions
-
 def refresh_story(player: Player, node: dict) -> tuple[str, bool]:
     head_separator = "="
     div_separator = "-"
-    story_to_screen = f"""{head_separator * player.terminal_width}
+    story_to_screen = f"""{head_separator * player.settings.terminal_width}
 untitled
-{head_separator * player.terminal_width}
+{head_separator * player.settings.terminal_width}
 {game_status(player, node)}
-{div_separator * player.terminal_width}
+{div_separator * player.settings.terminal_width}
 
 {story_content(player, node)}
 {show_data(player, node)}
-{div_separator * player.terminal_width}
+{div_separator * player.settings.terminal_width}
 {game_commands(node)}
 """
 

@@ -39,6 +39,7 @@ Note there aren't any tests yet, but it will run.
 - update quit screen
 - implement random problem mechanics
 - add eq method to player
+- add the already in setup to player.setup rather than in engine directly
 
 ## Possible
 - print handler (type to screen)
@@ -46,12 +47,9 @@ Note there aren't any tests yet, but it will run.
 
 ## Current Version
 
-### 0.6.0
-- changed win and lose to append reasons if one is already present
-- added sell to player class
-- added sell work action, updated story to include responses
-- added sold works
-- changed render to be able to ask for one or more data types, changed win to display both works and sold works
+### 0.6.1
+- code organization and refactoring
+- added FixedLocations as an enum and ConfigSettings as a class
 
 ## Changelog
 
@@ -164,4 +162,11 @@ Note there aren't any tests yet, but it will run.
 - added evilcoin, added to render, modified how render displays the game status a little
 - updated caution for rework to say it's probably worse (since it might not be if it's already bad)
 
-Last updated: 1 December 2026
+### 0.6.0
+- changed win and lose to append reasons if one is already present
+- added sell to player class
+- added sell work action, updated story to include responses
+- added sold works
+- changed render to be able to ask for one or more data types, changed win to display both works and sold works
+
+Last updated: 6 December 2026

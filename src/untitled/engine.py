@@ -2,7 +2,7 @@
 
 import sys, os, errno, tomllib, time, re
 from pathlib import Path
-from .entities import ArtType, Artwork, Player
+from .entities import ArtType, Artwork, Player, FixedLocation
 from .actions import game_action
 from .render import game_status, refresh_story
 from .common import get_player_input, logger, CANCEL_REQUEST
@@ -71,7 +71,7 @@ def start_game() -> None:
                 case 'quit':
                     player.quit()
                 case 'setup':
-                    if player.location != player.setup_loc:
+                    if player.location != FixedLocation.SETUP.location:
                         player.setup()
                     else:
                         reply = ">> already in setup <<"
@@ -82,4 +82,4 @@ def start_game() -> None:
 
         if reply is not None:
             print(f"\n{reply}")
-            time.sleep(player.delay)
+            time.sleep(player.settings.delay)

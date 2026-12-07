@@ -14,6 +14,16 @@ class ArtTitle(Enum):
     LINKAGE = ('in', 'of', 'from', 'as', 'with')
     EMOTION = ('sadness', 'anger', 'joy', 'jealousy', 'bliss', 'peace')
 
+class FixedLocation(Enum):
+    START = "intro"
+    QUIT = "quit"
+    LOSE = "lose"
+    WIN = "win"
+    SETUP = "setup"
+
+    def __init__(self, value):
+        self.location = value
+
 class PlayerMood(Enum):
     GRRR = "grrr", -6, 0.5
     BLEGH = "blegh", -3, 0.40
@@ -76,14 +86,26 @@ class Artwork:
     def __str__(self):
         return f"Title: {self.title}, Type: {self.kind}, Value: {self.value}, Liked: {self.liked.value}"
 
+class ConfigSettings:
+    def __init__(self, terminal_width: int, delay: int) -> None:
+        self.terminal_width: int = terminal_width
+        self.delay: int = delay
+
+    # magic methods
+
+    def __eq__ (self, other):
+        if isinstance(other, ConfigSettings):
+            if (self.terminal_width == other.terminal_width and
+                self.delay == other.delay):
+                return True
+        return False
+
+    def __str__(self):
+        return f"TermWidth: {self.terminal_width}, Delay: {self.delay}"
+
 class Player:
     # class variables
     max_energy: int = 50
-    start_loc = "intro"
-    quit_loc = "quit"
-    lose_loc = "lose"
-    win_loc = "win"
-    setup_loc = "setup"
     mood_list = list(PlayerMood)
 
     # instance vars
@@ -96,10 +118,9 @@ class Player:
         self.time_awake = 0
         self.crit_energy: int = crit_energy
         self.win_value: int = win_value
-        self.location: str = self.start_loc
+        self.location: str = FixedLocation.START.location
         self.prev_location: str | None = None
-        self.delay: int = 5
-        self.terminal_width: int = terminal_width
+        self.settings = ConfigSettings(terminal_width, 5)
         self.status_reason = None
         self.evilcoin = evilcoin
 
@@ -117,12 +138,12 @@ class Player:
 
     def __str__(self):
         response = (f"Energy(current/max/crit):{self.energy}/{self.max_energy}/{self.crit_energy}, "
-                    "Locations(start,quit,lose,win,setup,current,previous):"
-                    f"{self.start_loc}/{self.quit_loc}/{self.lose_loc}/{self.win_loc}/{self.setup_loc}/{self.location}/{self.prev_location}, "
+                    "Locations(current,previous):{self.location}/{self.prev_location}, "
                     f"Moods:{[mood.value[0] for mood in self.mood_list]}, Mood:{self.mood.value}, Works:{self.works}, "
                     f"SoldWorks:{self.sold_works}, WinValue:{self.win_value}, TiredWeight:{self.tired_weight},  Evilcoin:{self.evilcoin}, "
-                    f"TimeAwake:{self.time_awake}, Setup(TermWidth/Delay): {self.terminal_width}/{self.delay}")
+                    f"TimeAwake:{self.time_awake}, Settings(TermWidth/Delay): {self.settings}")
         return response
+
 
     # mechanic instance methods
 
@@ -221,18 +242,18 @@ class Player:
         self.prev_location, self.location = self.location, self.prev_location
 
     def quit(self) -> None:
-        self.move(self.quit_loc)
+        self.move(FixedLocation.QUIT.location)
 
     def setup(self) -> None:
-        self.move(self.setup_loc)
+        self.move(FixedLocation.SETUP.location)
 
     def lose(self, reason) -> None:
         self.status_reason = reason if self.status_reason is None else f"{self.status_reason} {reason}"
-        self.move(self.lose_loc)
+        self.move(FixedLocation.LOSE.location)
 
     def win(self, reason) -> None:
         self.status_reason = reason if self.status_reason is None else f"{self.status_reason} {reason}"
-        self.move(self.win_loc)
+        self.move(FixedLocation.WIN.location)
 
     # action instance methods
 
@@ -262,10 +283,10 @@ class Player:
     # setup instance methods
 
     def set_delay(self) -> None:
-        if self.delay > 7:
-            self.delay = 1
+        if self.settings.delay > 7:
+            self.settings.delay = 1
         else:
-            self.delay += 2
+            self.settings.delay += 2
 
     def set_width(self) -> int:
-        self.terminal_width = shutil.get_terminal_size().columns
+        self.settings.terminal_width = shutil.get_terminal_size().columns

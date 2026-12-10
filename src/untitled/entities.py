@@ -1,9 +1,9 @@
 # untitled entities
 
 import shutil, random
-from enum import Enum
+from enum import Enum, StrEnum
 
-class ArtType(Enum):
+class ArtType(StrEnum):
     PAINTING = 'painting'
     DRAWING = 'drawing'
     # can add more

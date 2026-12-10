@@ -47,9 +47,9 @@ Note there aren't any tests yet, but it will run.
 
 ## Current Version
 
-### 0.6.1
-- code organization and refactoring
-- added FixedLocations as an enum and ConfigSettings as a class
+### 0.7.0
+- started on unit tests
+- changed ArtType to StrEnum
 
 ## Changelog
 
@@ -168,5 +168,9 @@ Note there aren't any tests yet, but it will run.
 - added sell work action, updated story to include responses
 - added sold works
 - changed render to be able to ask for one or more data types, changed win to display both works and sold works
+
+### 0.6.1
+- code organization and refactoring
+- added FixedLocations as an enum and ConfigSettings as a class
 
 Last updated: 6 December 2026

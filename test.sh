@@ -1,1 +1,1 @@
-uv run -m unittest discover -s test
+uv run python3 -m unittest discover -s test

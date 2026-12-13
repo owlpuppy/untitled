@@ -1,11 +1,11 @@
 # untitled actions
 
 import random, re
-from enum import Enum
-from .entities import ArtType, Artwork, Player, PlayerMood
+from enum import Enum, StrEnum
+from .entities import ArtType, FixedLocation, PlayerMood, Artwork, ConfigSettings, PlayerLocation, Player
 from .common import get_player_input, get_player_input_as_int, logger, CANCEL_REQUEST
 
-class GameAction(str, Enum):
+class GameAction(StrEnum):
     DRINK_COFFEE = 'drink_coffee'
     CREATE = 'create'
     NAP = "nap",
@@ -222,10 +222,10 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
             return response.replace("<< sale_amount >>", str(sold_for))
 
         case GameAction.SET_WIDTH.value:
-            player.set_width()
+            player.settings.set_width()
 
         case GameAction.SET_DELAY.value:
-            player.set_delay()
+            player.settings.set_delay()
 
         case _:
             raise ValueError(f"{action} is not defined")

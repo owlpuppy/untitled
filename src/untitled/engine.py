@@ -2,9 +2,9 @@
 
 import sys, os, errno, tomllib, time, re
 from pathlib import Path
-from .entities import ArtType, Artwork, Player, FixedLocation
+from .entities import FixedLocation, PlayerMood, PlayerLocation, Player
 from .actions import game_action
-from .render import game_status, refresh_story
+from .render import refresh_story
 from .common import get_player_input, logger, CANCEL_REQUEST
 
 # helper functions
@@ -34,7 +34,7 @@ def start_game() -> None:
         if player.won_by_value():
             player.win("Your body of work is of great value!")
 
-        node = story[player.location]
+        node = story[player.location.current]
         display_story, keep_playing = refresh_story(player, node)
 
         print("\033[H\033[J", end="")
@@ -52,7 +52,7 @@ def start_game() -> None:
             reply = game_action(player, chosen.get("action"), chosen.get("responses"))
             if target is not None:
                 if target in story:
-                    player.move(target)
+                    player.location.move(target)
                     match travel:
                         case "short":
                             player.add_time_awake(3, 9)
@@ -62,7 +62,7 @@ def start_game() -> None:
                             if travel is not None:
                                 logger.error(f"{travel} used as option, not implemented")
                 elif target == '<< prev >>':
-                    player.back()
+                    player.location.back()
                 else:
                     logger.error(f"{target} used as location, not implemented")
                     reply = "! missing location, move cancelled"
@@ -71,10 +71,7 @@ def start_game() -> None:
                 case 'quit':
                     player.quit()
                 case 'setup':
-                    if player.location != FixedLocation.SETUP.location:
-                        player.setup()
-                    else:
-                        reply = ">> already in setup <<"
+                    reply = player.setup()
                 case None:
                     reply = CANCEL_REQUEST
                 case _:

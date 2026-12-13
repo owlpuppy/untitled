@@ -1,6 +1,6 @@
 # untitled render
 
-from .entities import ArtType, Artwork, Player, ConfigSettings
+from .entities import ArtType, FixedLocation, PlayerMood, Artwork, ConfigSettings, PlayerLocation, Player
 
 # helper functions
 
@@ -42,7 +42,7 @@ def game_status(player: Player, node: dict) -> str:
                 awake_hours, awake_minutes = divmod(player.time_awake, 60) if player.time_awake > 0 else (0, 0)
                 time_awake = f'[Awake: {awake_hours}h:{awake_minutes}m]'
                 tired = 'very tired!' if player.is_very_tired() else 'tired!' if player.is_tired() else ' '
-                status_response += f'{energy} {evilcoin} {time_awake} {mood} {tired} [{player.location}]'
+                status_response += f'{energy} {evilcoin} {time_awake} {mood} {tired} [{player.location.current}]'
             case 'setup_stats':
                 status_response += f'[delay: {player.settings.delay} sec] [terminal width: {player.settings.terminal_width}]'
             case 'win_stats':
@@ -59,8 +59,8 @@ def game_status(player: Player, node: dict) -> str:
     if status_text is not None:
         status_response += status_text
 
-    if player.status_reason is not None:
-        status_response += f" {player.status_reason}"
+    if player.status is not None:
+        status_response += f" {player.status}"
 
     return status_response
 

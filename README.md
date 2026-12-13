@@ -39,7 +39,7 @@ Note there aren't any tests yet, but it will run.
 - update quit screen
 - implement random problem mechanics
 - add eq method to player
-- add the already in setup to player.setup rather than in engine directly
+- add unit tests that seed the rng to generate predictable results
 
 ## Possible
 - print handler (type to screen)
@@ -47,9 +47,16 @@ Note there aren't any tests yet, but it will run.
 
 ## Current Version
 
-### 0.7.0
-- started on unit tests
-- changed ArtType to StrEnum
+### 0.7.1
+- moved config set functions to ConfigSettings, changed init to create with default values
+- started on config class unit tests
+- updated actions to use the instance methods from ConfigSettings
+- created PlayerLocation as a class
+- moved location, previous location, change location methods to PlayerLocation (win, lose, setup, quit use PlayerLocation instance methods)
+- added visit count to PlayerLocation, updated move to log counts in a dict by location (not doing anything with it yet, soudned like useful information)
+- changed GameAction to StrEnum
+- changed Player.setup() to check for setup and return a message if the location is setup
+- cleaned up import statements (I hope)
 
 ## Changelog
 
@@ -173,4 +180,8 @@ Note there aren't any tests yet, but it will run.
 - code organization and refactoring
 - added FixedLocations as an enum and ConfigSettings as a class
 
-Last updated: 6 December 2026
+### 0.7.0
+- started on unit tests
+- changed ArtType to StrEnum
+
+Last updated: 12 December 2026

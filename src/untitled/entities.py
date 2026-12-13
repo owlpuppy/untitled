@@ -3,6 +3,8 @@
 import shutil, random
 from enum import Enum, StrEnum
 
+# === enums ===
+
 class ArtType(StrEnum):
     PAINTING = 'painting'
     DRAWING = 'drawing'
@@ -35,6 +37,8 @@ class PlayerMood(Enum):
         self._value_ = value
         self.weight = weight
         self.chance = chance
+
+# === game subclasses ===
 
 class Artwork:
     #class variables
@@ -73,7 +77,6 @@ class Artwork:
         return True
 
     # magic methods
-
     def __eq__(self, other):
         if isinstance(other, Artwork):
             if (self.kind == other.kind and
@@ -87,12 +90,12 @@ class Artwork:
         return f"Title: {self.title}, Type: {self.kind}, Value: {self.value}, Liked: {self.liked.value}"
 
 class ConfigSettings:
-    def __init__(self, terminal_width: int, delay: int) -> None:
-        self.terminal_width: int = terminal_width
-        self.delay: int = delay
+    def __init__(self) -> None:
+        self.terminal_width: int = 120
+        self.delay: int = 5
+        self.set_width()
 
     # magic methods
-
     def __eq__ (self, other):
         if isinstance(other, ConfigSettings):
             if (self.terminal_width == other.terminal_width and
@@ -101,7 +104,56 @@ class ConfigSettings:
         return False
 
     def __str__(self):
-        return f"TermWidth: {self.terminal_width}, Delay: {self.delay}"
+        return f"TermWidth:{self.terminal_width}, Delay:{self.delay}"
+
+    # configuration instance methods
+    def set_delay(self) -> None:
+        if self.delay > 7:
+            self.delay = 1
+        else:
+            self.delay += 2
+
+    def set_width(self) -> None:
+        self.terminal_width = shutil.get_terminal_size().columns
+
+class PlayerLocation:
+    def __init__(self, current_location: str = FixedLocation.START.location,
+                previous_location: str |None = None,
+                visit_count: dict[str, int] | None = None) -> None:
+        self.current = current_location
+        self.previous = previous_location
+        self.visit_count = visit_count if visit_count is not None else {current_location: 1}
+
+    # magic methods
+    def __eq__ (self, other):
+        if isinstance(other, PlayerLocation):
+            if (self.current == other.current and
+                self.previous == other.previous and
+                self.visit_count == other.visit_count):
+                return True
+        return False
+
+    def __str__(self):
+        return f"CurrLocation:{self.current}, PrevLocation:{self.previous}, LocationVisits:{self.visit_count}"
+
+    # move instance methods
+    def update_visit_count(self) -> None:
+        if self.current in self.visit_count:
+            self.visit_count[self.current] += 1
+        else:
+            self.visit_count[self.current] = 1
+
+    def move(self, new_location) -> None:
+        self.previous = self.current
+        self.current = new_location
+        self.update_visit_count()
+
+    def back(self) -> None:
+        self.previous, self.current = self.current, self.previous
+        self.update_visit_count()
+
+
+# === main classes ===
 
 class Player:
     # class variables
@@ -109,7 +161,7 @@ class Player:
     mood_list = list(PlayerMood)
 
     # instance vars
-    def __init__(self, energy: int, evilcoin: int, tired_weight: int, crit_energy: int, win_value: int, terminal_width: int) -> None:
+    def __init__(self, energy: int, evilcoin: int, tired_weight: int, crit_energy: int, win_value: int) -> None:
         self.works: list[Artwork] = []
         self.sold_works: list[tuple[Artwork, int]] = []
         self.energy: int = energy
@@ -118,11 +170,10 @@ class Player:
         self.time_awake = 0
         self.crit_energy: int = crit_energy
         self.win_value: int = win_value
-        self.location: str = FixedLocation.START.location
-        self.prev_location: str | None = None
-        self.settings = ConfigSettings(terminal_width, 5)
-        self.status_reason = None
+        self.location: PlayerLocation = PlayerLocation()
+        self.settings: ConfigSettings = ConfigSettings()
         self.evilcoin = evilcoin
+        self.status = None
 
     @classmethod
     def start_playing(cls):
@@ -131,22 +182,18 @@ class Player:
         tired_weight = random.randint(-69, 69)
         crit_energy = random.randint(60, 75)
         win_value = random.randint(250, 500)
-        terminal_width = shutil.get_terminal_size().columns
-        return cls(energy, evilcoin, tired_weight, crit_energy, win_value, terminal_width)
+        return cls(energy, evilcoin, tired_weight, crit_energy, win_value)
 
     # magic methods
-
     def __str__(self):
         response = (f"Energy(current/max/crit):{self.energy}/{self.max_energy}/{self.crit_energy}, "
-                    "Locations(current,previous):{self.location}/{self.prev_location}, "
+                    "PlayerLocation:{self.location}, "
                     f"Moods:{[mood.value[0] for mood in self.mood_list]}, Mood:{self.mood.value}, Works:{self.works}, "
                     f"SoldWorks:{self.sold_works}, WinValue:{self.win_value}, TiredWeight:{self.tired_weight},  Evilcoin:{self.evilcoin}, "
-                    f"TimeAwake:{self.time_awake}, Settings(TermWidth/Delay): {self.settings}")
+                    f"TimeAwake:{self.time_awake}, Status:{self.status}, Settings:{self.settings}")
         return response
 
-
     # mechanic instance methods
-
     def won_by_value(self) -> bool:
         if self.works:
             total_value = sum(work.value for work in self.works)
@@ -232,31 +279,25 @@ class Player:
         if self.tired_weight > self.energy:
             self.tired_weight = self.energy
 
-    # move instance methods
-
-    def move(self, new_location) -> None:
-        self.prev_location = self.location
-        self.location = new_location
-
-    def back(self) -> None:
-        self.prev_location, self.location = self.location, self.prev_location
-
-    def quit(self) -> None:
-        self.move(FixedLocation.QUIT.location)
-
-    def setup(self) -> None:
-        self.move(FixedLocation.SETUP.location)
-
+    # event instance methods
     def lose(self, reason) -> None:
-        self.status_reason = reason if self.status_reason is None else f"{self.status_reason} {reason}"
-        self.move(FixedLocation.LOSE.location)
+        self.status = reason if self.status is None else f"{self.status} {reason}"
+        self.location.move(FixedLocation.LOSE.location)
 
     def win(self, reason) -> None:
-        self.status_reason = reason if self.status_reason is None else f"{self.status_reason} {reason}"
-        self.move(FixedLocation.WIN.location)
+        self.status = reason if self.status is None else f"{self.status} {reason}"
+        self.location.move(FixedLocation.WIN.location)
+
+    def quit(self) -> None:
+        self.location.move(FixedLocation.QUIT.location)
+
+    def setup(self) -> None | str:
+        if self.location.current != FixedLocation.SETUP.location:
+            self.location.move(FixedLocation.SETUP.location)
+            return None
+        return ">> already in setup <<"
 
     # action instance methods
-
     def create(self) -> None:
         min, max, current = self.get_mood_range()
         mood_list = []
@@ -269,7 +310,6 @@ class Player:
                 mood_list = self.mood_list[1:-1]
             case _:
                 mood_list = self.mood_list[1:]
-
         self.works.append(Artwork.create(random.choice(mood_list), self.mood))
 
     def sell(self, index: int, amount: int | None = None):
@@ -279,14 +319,3 @@ class Player:
             amount = self.works[index].value
         self.sold_works.append((self.works.pop(index), amount))
         self.evilcoin += amount
-
-    # setup instance methods
-
-    def set_delay(self) -> None:
-        if self.settings.delay > 7:
-            self.settings.delay = 1
-        else:
-            self.settings.delay += 2
-
-    def set_width(self) -> int:
-        self.settings.terminal_width = shutil.get_terminal_size().columns

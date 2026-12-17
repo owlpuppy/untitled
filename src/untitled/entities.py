@@ -77,7 +77,7 @@ class Artwork:
         return True
 
     # magic methods
-    def __eq__(self, other):
+    def __eq__(self, other) -> bool:
         if isinstance(other, Artwork):
             if (self.kind == other.kind and
                 self.value == other.value and
@@ -125,7 +125,7 @@ class PlayerLocation:
         self.visit_count = visit_count if visit_count is not None else {current_location: 1}
 
     # magic methods
-    def __eq__ (self, other):
+    def __eq__ (self, other) -> bool:
         if isinstance(other, PlayerLocation):
             if (self.current == other.current and
                 self.previous == other.previous and
@@ -152,69 +152,53 @@ class PlayerLocation:
         self.previous, self.current = self.current, self.previous
         self.update_visit_count()
 
-
-# === main classes ===
-
-class Player:
+class PlayerStats:
     # class variables
     max_energy: int = 50
     mood_list = list(PlayerMood)
 
-    # instance vars
-    def __init__(self, energy: int, evilcoin: int, tired_weight: int, crit_energy: int, win_value: int) -> None:
-        self.works: list[Artwork] = []
-        self.sold_works: list[tuple[Artwork, int]] = []
+    def __init__(self, energy, crit_energy, time_awake: int = 0, mood: PlayerMood = PlayerMood.OKI) -> None:
         self.energy: int = energy
-        self.tired_weight = tired_weight
-        self.mood: PlayerMood = PlayerMood.OKI
-        self.time_awake = 0
         self.crit_energy: int = crit_energy
-        self.win_value: int = win_value
-        self.location: PlayerLocation = PlayerLocation()
-        self.settings: ConfigSettings = ConfigSettings()
-        self.evilcoin = evilcoin
-        self.status = None
+        self.time_awake: int = time_awake
+        self.mood: PlayerMood = mood
 
-    @classmethod
-    def start_playing(cls):
+    @ classmethod
+    def new_game(cls):
         energy = random.randint(10, 35)
-        evilcoin = random.randint(25, 75)
-        tired_weight = random.randint(-69, 69)
         crit_energy = random.randint(60, 75)
-        win_value = random.randint(250, 500)
-        return cls(energy, evilcoin, tired_weight, crit_energy, win_value)
+        return cls(energy, crit_energy)
 
-    # magic methods
-    def __str__(self):
-        response = (f"Energy(current/max/crit):{self.energy}/{self.max_energy}/{self.crit_energy}, "
-                    "PlayerLocation:{self.location}, "
-                    f"Moods:{[mood.value[0] for mood in self.mood_list]}, Mood:{self.mood.value}, Works:{self.works}, "
-                    f"SoldWorks:{self.sold_works}, WinValue:{self.win_value}, TiredWeight:{self.tired_weight},  Evilcoin:{self.evilcoin}, "
-                    f"TimeAwake:{self.time_awake}, Status:{self.status}, Settings:{self.settings}")
-        return response
-
-    # mechanic instance methods
-    def won_by_value(self) -> bool:
-        if self.works:
-            total_value = sum(work.value for work in self.works)
-            if total_value >= self.win_value:
-                return True
+    #magic methods
+    def __eq__(self, other) -> bool:
+        if (self.max_energy == other.max_energy and
+            self.energy == other.energy and
+            self.crit_energy == other.crit_energy and
+            self.time_awake == other.time_awake and
+            self.mood is other.mood and
+            self.mood_list == other.mood_list):
+            return True
         return False
 
+    def __str__(self):
+        response = (f"Energy:{self.energy}, MaxEnergy:{self.max_energy}, CritEnergy:{self.crit_energy}, "
+            f"TimeAwake:{self.time_awake}, Mood:{self.mood}, Moods:{[mood.value[0] for mood in self.mood_list]}")
+        return response
+
+    #get data instance methods
     def get_mood_range(self) -> tuple[int, int, int]:
         return 0, len(self.mood_list) - 1, self.mood_list.index(self.mood)
 
-    def change_mood(self, mood_type: str) -> None:
-         low, high, current = self.get_mood_range()
-         match mood_type:
-            case "+":
-                if current < high:
-                    self.mood = self.mood_list[current + 1]
-            case "-":
-                if current > low:
-                    self.mood = self.mood_list[current - 1]
-            case _:
-                raise ValueError(f"{mood_type} is not a valid mood option")
+    # change data instance methods
+    def raise_mood(self) -> None:
+        low, high, current = self.get_mood_range()
+        if current < high:
+            self.mood = self.mood_list[current + 1]
+
+    def lower_mood(self) -> None:
+        low, high, current = self.get_mood_range()
+        if current > low:
+            self.mood = self.mood_list[current - 1]
 
     def add_energy(self, low: int, high: int) -> None:
         # better mood adds more
@@ -237,47 +221,99 @@ class Player:
             weighted_high = low + 2
         self.time_awake += random.randint(low, weighted_high)
 
+# === main classes ===
+
+class Player:
+    def __init__(self, tired_weight: int, win_value: int, evilcoin: int) -> None:
+        self.works: list[Artwork] = []
+        self.sold_works: list[tuple[Artwork, int]] = []
+        self.tired_weight = tired_weight
+        self.win_value: int = win_value
+        self.stats: PlayerStats = PlayerStats.new_game()
+        self.location: PlayerLocation = PlayerLocation()
+        self.settings: ConfigSettings = ConfigSettings()
+        self.evilcoin = evilcoin
+        self.status = None
+
+    @classmethod
+    def start_playing(cls):
+        tired_weight = random.randint(-69, 69)
+        win_value = random.randint(250, 500)
+        evilcoin = random.randint(25, 75)
+        return cls(tired_weight, win_value, evilcoin)
+
+    # magic methods
+    def __str__(self):
+        response = (f"Works:{self.works}, SoldWorks:{self.sold_works}, "
+                    f"TiredWeight:{self.tired_weight}, WinValue:{self.win_value}, "
+                    f"Stats:{self.stats}, Location:{self.location}, Settings:{self.settings}, "
+                    f"Evilcoin:{self.evilcoin}, Status:{self.status}")
+        return response
+
+    # mechanic instance methods
+    def won_by_value(self) -> bool:
+        if self.works:
+            total_value = sum(work.value for work in self.works)
+            if total_value >= self.win_value:
+                return True
+        return False
+
     def is_tired(self) -> bool:
-        if self.time_awake > (480 + self.tired_weight):
+        if self.stats.time_awake > (480 + self.tired_weight):
             return True
         return False
 
     def is_very_tired(self) -> bool:
-        if self.time_awake > (960 + self.tired_weight):
+        if self.stats.time_awake > (960 + self.tired_weight):
             return True
         return False
 
     def is_grumpy(self) -> bool:
-        if self.mood is PlayerMood.GRRR:
+        if self.stats.mood is PlayerMood.GRRR:
             return True
         return False
 
     def is_overworked(self) -> bool:
-        if self.time_awake > (1440 + self.tired_weight):
+        if self.stats.time_awake > (1440 + self.tired_weight):
+            return True
+        return False
+
+    def is_chill(self) -> bool:
+        if self.stats.energy <= self.stats.max_energy:
+            return True
+        return False
+
+    def is_wired(self) -> bool:
+        if self.stats.max_energy < self.stats.energy < self.stats.crit_energy:
+            return True
+        return False
+
+    def is_drained(self) -> bool:
+        if self.stats.energy < 0:
             return True
         return False
 
     def update_mood(self) -> None:
         if self.works:
             liked_overall = sum((work.liked.weight * work.value) for work in self.works) / sum((work.value) for work in self.works)
-            self.mood = min(PlayerMood, key=lambda mood: abs(mood.weight - liked_overall))
+            self.stats.mood = min(PlayerMood, key=lambda mood: abs(mood.weight - liked_overall))
         else:
-            self.mood = PlayerMood.OKI
+            self.stats.mood = PlayerMood.OKI
 
         if self.is_tired():
-            self.change_mood("-")
+            self.stats.lower_mood()
 
         if self.is_very_tired():
-            self.change_mood("-")
+            self.stats.lower_mood()
 
     def update_tired_weight(self, low: int, high: int) -> None:
-        if self.mood.weight < 1:
+        if self.stats.mood.weight < 1:
             self.tired_weight -= random.randint(low, high)
         else:
             self.tired_weight += random.randint(low, high)
 
-        if self.tired_weight > self.energy:
-            self.tired_weight = self.energy
+        if self.tired_weight > self.stats.energy:
+            self.tired_weight = self.stats.energy
 
     # event instance methods
     def lose(self, reason) -> None:
@@ -299,18 +335,17 @@ class Player:
 
     # action instance methods
     def create(self) -> None:
-        min, max, current = self.get_mood_range()
-        mood_list = []
-        match self.mood:
+        mood_list = self.stats.mood_list
+        match self.stats.mood:
             case PlayerMood.GRRR:
-                mood_list = self.mood_list[:-2]
+                mood_list = mood_list[:-2]
             case PlayerMood.BLEGH:
-                mood_list = self.mood_list[:-1]
+                mood_list = mood_list[:-1]
             case PlayerMood.OKI:
-                mood_list = self.mood_list[1:-1]
+                mood_list = mood_list[1:-1]
             case _:
-                mood_list = self.mood_list[1:]
-        self.works.append(Artwork.create(random.choice(mood_list), self.mood))
+                mood_list = mood_list[1:]
+        self.works.append(Artwork.create(random.choice(mood_list), self.stats.mood))
 
     def sell(self, index: int, amount: int | None = None):
         if not (0 <= index < len(self.works)):

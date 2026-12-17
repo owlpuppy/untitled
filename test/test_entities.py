@@ -2,7 +2,7 @@
 #
 
 import shutil, unittest
-from untitled.entities import ArtType, FixedLocation, PlayerMood, Artwork, ConfigSettings, PlayerLocation, Player
+from untitled.entities import ArtType, FixedLocation, PlayerMood, Artwork, ConfigSettings, PlayerLocation, PlayerStats, Player
 
 class TestEntities(unittest.TestCase):
     def test_artwork_entity(self):

@@ -27,36 +27,32 @@ Navigate to the base directory (the one with this Readme in it).
 Make shell script executable.
 Enter the following into the terminal:
 ```./test.sh```
-Note there aren't any tests yet, but it will run.
 
 ## Planned  
 - expand classes
 - add more information to title section (it's bare)
 - add rooms and actions
 - add failure modes
-- automated tests, very needed, also refactor as neccessary so I can test without the randomization 
-- decide on what I want for win mechanics and how to implement them
+- decide on what I want for additional win mechanics and how to implement them
 - update quit screen
 - implement random problem mechanics
 - add eq method to player
-- add unit tests that seed the rng to generate predictable results
+- add unit tests, including ones that seed the rng to generate predictable results
+- review logging and error raising
 
 ## Possible
 - print handler (type to screen)
 - create a validator for the catalog actions
+- custom errors so I can catch only those
 
 ## Current Version
 
-### 0.7.1
-- moved config set functions to ConfigSettings, changed init to create with default values
-- started on config class unit tests
-- updated actions to use the instance methods from ConfigSettings
-- created PlayerLocation as a class
-- moved location, previous location, change location methods to PlayerLocation (win, lose, setup, quit use PlayerLocation instance methods)
-- added visit count to PlayerLocation, updated move to log counts in a dict by location (not doing anything with it yet, soudned like useful information)
-- changed GameAction to StrEnum
-- changed Player.setup() to check for setup and return a message if the location is setup
-- cleaned up import statements (I hope)
+### 0.7.2
+- refactored stats into PlayerStats class, moved get_mood_range
+- refactored change_mood to raise_mood and lower_mood, moved to PlayerStats
+- moved add_time_awake, use_energy, and add_energy to PlayerStats
+- added is_wired, is_chill, and is_drained to Player
+- updated import statements with PlayerStats
 
 ## Changelog
 
@@ -184,4 +180,15 @@ Note there aren't any tests yet, but it will run.
 - started on unit tests
 - changed ArtType to StrEnum
 
-Last updated: 12 December 2026
+### 0.7.1
+- moved config set functions to ConfigSettings, changed init to create with default values
+- started on config class unit tests
+- updated actions to use the instance methods from ConfigSettings
+- created PlayerLocation as a class
+- moved location, previous location, change location methods to PlayerLocation (win, lose, setup, quit use PlayerLocation instance methods)
+- added visit count to PlayerLocation, updated move to log counts in a dict by location (not doing anything with it yet, soudned like useful information)
+- changed GameAction to StrEnum
+- changed Player.setup() to check for setup and return a message if the location is setup
+- cleaned up import statements (I hope)
+
+Last updated: 16 December 2026

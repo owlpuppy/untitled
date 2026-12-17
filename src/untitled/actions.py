@@ -2,7 +2,7 @@
 
 import random, re
 from enum import Enum, StrEnum
-from .entities import ArtType, FixedLocation, PlayerMood, Artwork, ConfigSettings, PlayerLocation, Player
+from .entities import ArtType, FixedLocation, PlayerMood, Artwork, ConfigSettings, PlayerLocation, PlayerStats, Player
 from .common import get_player_input, get_player_input_as_int, logger, CANCEL_REQUEST
 
 class GameAction(StrEnum):
@@ -52,40 +52,41 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
             if random.random() < 0.01:
                 return get_response(responses, "fail")
             # drink coffee
-            player.add_energy(5, 19)
-            player.add_time_awake(1, 5)
+            player.stats.add_energy(5, 19)
+            player.stats.add_time_awake(1, 5)
 
-            if player.energy <= player.max_energy:
+            if player.is_chill():
                 return get_response(responses, "success")
-            elif player.energy < player.crit_energy:
+
+            if player.is_wired():
                 return get_response(responses, "caution")
-            else:
-                response, status = get_response(responses, "lose")
-                player.lose(status)
-                return response
+
+            response, status = get_response(responses, "lose")
+            player.lose(status)
+            return response
 
         case GameAction.CREATE.value:
-            player.use_energy(5, 20)
-            player.add_time_awake(30, 69)
+            player.stats.use_energy(5, 20)
+            player.stats.add_time_awake(30, 69)
 
-            if player.energy < 0:
+            if player.is_drained():
                 response, status = responses["lose"]
                 player.lose(status)
                 return response
 
-            if random.random() < player.mood.chance:
+            if random.random() < player.stats.mood.chance:
                 return get_response(responses, "fail")
 
             player.create()
             # used all your energy
             if random.random() < 0.005:
-                player.energy = 0;
+                player.stats.energy = 0;
                 response = get_response(responses, "caution")
                 return response.replace("<< artwork title >>", player.works[-1].title)
             # regular response
             response = get_response(responses, "success")
             response = response.replace("<< artwork title >>", player.works[-1].title)
-            response = response.replace("<< player mood >>", player.mood.value)
+            response = response.replace("<< player mood >>", player.stats.mood.value)
             return response
 
         case GameAction.NAP.value:
@@ -94,22 +95,23 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
                 return get_response(responses, "error")
             # 5% failure chance to sleep
             if random.random() < 0.05:
-                player.add_time_awake(3, 9)
+                player.stats.add_time_awake(3, 9)
                 return get_response(responses, "fail")
             # nap
-            player.time_awake = 0
-            player.change_mood("+")
-            player.add_energy(10, 19)
+            player.stats.time_awake = 0
+            player.stats.raise_mood()
+            player.stats.add_energy(10, 19)
             player.update_tired_weight(4, 69)
 
-            if player.energy < player.max_energy:
+            if player.is_chill():
                 return get_response(responses, "success")
-            elif player.energy < player.crit_energy:
+
+            if player.is_wired():
                 return get_response(responses, "caution")
-            else:
-                response, status = get_response(responses, "lose")
-                player.lose(status)
-                return response
+
+            response, status = get_response(responses, "lose")
+            player.lose(status)
+            return response
 
         case GameAction.DELETE_WORK.value:
             if not player.works:
@@ -133,10 +135,10 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
                 return response
             # random fail
             if random.random() < 0.01:
-                player.add_time_awake(2, 5)
+                player.stats.add_time_awake(2, 5)
                 return get_response(responses, "fail")
             # removal action
-            player.add_time_awake(3, 7)
+            player.stats.add_time_awake(3, 7)
             del player.works[index]
             # mistake trap
             if player.is_very_tired() or player.is_grumpy():
@@ -163,12 +165,12 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
             if not (0 <= index < len(player.works)):
                 return get_response(responses, "error")
 
-            player.use_energy(5, 10)
-            player.add_time_awake(15, 42)
+            player.stats.use_energy(5, 10)
+            player.stats.add_time_awake(15, 42)
             to_edit = player.works[index]
-            liked_index = player.mood_list.index(to_edit.liked)
+            liked_index = player.stats.mood_list.index(to_edit.liked)
             # too much energy used
-            if player.energy < 0:
+            if player.is_drained():
                 response, status = responses["lose"]
                 player.lose(status)
                 return response
@@ -178,8 +180,8 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
             # going to rework based on mood
 
             # this makes even more sense I promise
-            to_edit.liked = player.mood_list[liked_index - (1 if bad else -1)] if ((liked_index > 0) if (bad := (random.random() < player.mood.chance)) else (liked_index < (len(player.mood_list) - 1))) else player.mood_list[(0 if bad else -1)]
-            new_min, new_max = (to_edit.min_value, to_edit.value - 1) if (to_edit.is_liked() if bad else (not to_edit.is_liked())) else (to_edit.value + 1, to_edit.max_value - (player.mood.weight if bad else player.mood.weight * -1))
+            to_edit.liked = player.stats.mood_list[liked_index - (1 if bad else -1)] if ((liked_index > 0) if (bad := (random.random() < player.stats.mood.chance)) else (liked_index < (len(player.stats.mood_list) - 1))) else player.stats.mood_list[(0 if bad else -1)]
+            new_min, new_max = (to_edit.min_value, to_edit.value - 1) if (to_edit.is_liked() if bad else (not to_edit.is_liked())) else (to_edit.value + 1, to_edit.max_value - (player.stats.mood.weight if bad else player.stats.mood.weight * -1))
             to_edit.value = random.randint(new_min, new_max) if new_min < new_max else new_min
             return get_response(responses, "caution") if bad else get_response(responses, "success")
 
@@ -199,10 +201,10 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
             if not (0 <= index < len(player.works)):
                 return get_response(responses, "error")
 
-            player.use_energy(3, 10)
-            player.add_time_awake(10, 19)
+            player.stats.use_energy(3, 10)
+            player.stats.add_time_awake(10, 19)
 
-            if player.energy < 0:
+            if player.is_drained():
                 response, status = responses["lose"]
                 player.lose(status)
                 return response
@@ -212,8 +214,8 @@ def game_action(player: Player, action: str | None, responses: dict | None) -> s
 
             work_value = player.works[index].value
 
-            if random.random() < player.mood.chance:
-                sold_for = (sold_for * player.mood.chance) // 1
+            if random.random() < player.stats.mood.chance:
+                sold_for = (sold_for * player.stats.mood.chance) // 1
                 response = get_response(responses, "caution")
             else:
                 sold_for = work_value

@@ -2,7 +2,7 @@
 
 import sys, os, errno, tomllib, time, re
 from pathlib import Path
-from .entities import FixedLocation, PlayerMood, PlayerLocation, Player
+from .entities import FixedLocation, PlayerMood, PlayerLocation, PlayerStats, Player
 from .actions import game_action
 from .render import refresh_story
 from .common import get_player_input, logger, CANCEL_REQUEST
@@ -55,9 +55,9 @@ def start_game() -> None:
                     player.location.move(target)
                     match travel:
                         case "short":
-                            player.add_time_awake(3, 9)
+                            player.stats.add_time_awake(3, 9)
                         case "long":
-                            player.add_time_awake(20, 35)
+                            player.stats.add_time_awake(20, 35)
                         case _:
                             if travel is not None:
                                 logger.error(f"{travel} used as option, not implemented")
